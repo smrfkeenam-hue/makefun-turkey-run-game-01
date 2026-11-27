@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turkey Run — Escape Thanksgiving Dinner</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <h1>🦃 TURKEY RUN</h1>
+  <p class="tagline">Thanksgiving morning. The farmer is coming. Run, Tom, run!</p>
+  <canvas id="game" width="960" height="540"></canvas>
+  <div id="buttons">
+    <button id="btnJump" type="button">JUMP ⬆</button>
+    <button id="btnHide" type="button">HIDE 🌾</button>
+    <button id="btnStart" type="button">START / RESTART</button>
+    <button id="btnSound" type="button">SOUND: ON</button>
+  </div>
+  <p class="help">Move: ← → &nbsp;·&nbsp; Jump: ↑ / Space &nbsp;·&nbsp; Hide in hay: ↓ (near a haystack) &nbsp;·&nbsp; Pause: P<br>
+  Dodge fences, pumpkins, ovens and the carving knife. Grab corn for points. Reach the woods at 1000 m to escape!</p>
+</div>
+<script src="js/audio.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/world.js"></script>
+<script src="js/turkey.js"></script>
+<script src="js/farmer.js"></script>
+<script src="js/main.js"></script>
+<script src="js/shots.js"></script>
+</body>
+</html>
