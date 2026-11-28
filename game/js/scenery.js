@@ -1,4 +1,5 @@
-/* Turkey Run — scenery: the autumn sky, farmhouse, barn, kitchen and woods. */
+/* Turkey Run v2 — scenery: the autumn sky, farmhouse, barn, kitchen, and
+   the woods at dusk, where fireflies come out. */
 (function () {
   'use strict';
 
@@ -10,6 +11,11 @@
       // Kitchen: warm indoor glow instead of sky.
       g.addColorStop(0, '#8d6e63');
       g.addColorStop(1, '#d7ccc8');
+    } else if (stageIndex === 3) {
+      // The woods at dusk: purple-orange sunset fading to night.
+      g.addColorStop(0, '#4a2b5e');
+      g.addColorStop(0.5, '#b35a3c');
+      g.addColorStop(1, '#f6c453');
     } else {
       g.addColorStop(0, '#ff9a3c');
       g.addColorStop(0.55, '#f6c453');
@@ -18,25 +24,38 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 960, 460);
 
-    if (stageIndex !== 2) {
-      // Low autumn sun.
-      ctx.fillStyle = '#fff176';
+    if (stageIndex === 2) return;
+
+    if (stageIndex === 3) {
+      // A pale moon rising over the woods.
+      ctx.fillStyle = '#fffde7';
       ctx.beginPath();
-      ctx.arc(820, 90, 42, 0, Math.PI * 2);
+      ctx.arc(820, 80, 34, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(255, 241, 118, 0.35)';
+      ctx.fillStyle = 'rgba(255, 253, 231, 0.3)';
       ctx.beginPath();
-      ctx.arc(820, 90, 62, 0, Math.PI * 2);
+      ctx.arc(820, 80, 50, 0, Math.PI * 2);
       ctx.fill();
-      // Drifting clouds.
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      for (var i = 0; i < 3; i++) {
-        var cx = ((t * 8 + i * 380) % 1150) - 100;
-        ctx.beginPath();
-        ctx.ellipse(cx, 70 + i * 42, 60, 18, 0, 0, Math.PI * 2);
-        ctx.ellipse(cx + 40, 76 + i * 42, 44, 14, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      return;
+    }
+
+    // Low autumn sun.
+    ctx.fillStyle = '#fff176';
+    ctx.beginPath();
+    ctx.arc(820, 90, 42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 241, 118, 0.35)';
+    ctx.beginPath();
+    ctx.arc(820, 90, 62, 0, Math.PI * 2);
+    ctx.fill();
+    // Drifting clouds.
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (var i = 0; i < 3; i++) {
+      var cx = ((t * 8 + i * 380) % 1150) - 100;
+      ctx.beginPath();
+      ctx.ellipse(cx, 70 + i * 42, 60, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 40, 76 + i * 42, 44, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -44,7 +63,6 @@
     ctx.save();
     if (stageIndex === 2) {
       // Kitchen wall: checker tiles and a window.
-      ctx.fillStyle = '#bcaaa4';
       for (var y = 0; y < 460; y += 46) {
         for (var x = 0; x < 960; x += 46) {
           ctx.fillStyle = ((x + y) / 46) % 2 === 0 ? '#d7ccc8' : '#bcaaa4';
@@ -60,7 +78,18 @@
       ctx.moveTo(155, 60); ctx.lineTo(155, 190);
       ctx.moveTo(80, 125); ctx.lineTo(230, 125);
       ctx.stroke();
-      // (The stage name is announced by the HUD banner instead.)
+    } else if (stageIndex === 3) {
+      // Dusk hills, dark and quiet.
+      ctx.fillStyle = '#3e2a4d';
+      ctx.beginPath();
+      ctx.moveTo(0, 400);
+      for (var x = 0; x <= 960; x += 60) {
+        ctx.lineTo(x, 380 + Math.sin((x + scroll * 0.3) / 160) * 22);
+      }
+      ctx.lineTo(960, 460);
+      ctx.lineTo(0, 460);
+      ctx.closePath();
+      ctx.fill();
     } else {
       // Rolling hills and a distant tree line.
       ctx.fillStyle = '#a1887f';
@@ -131,10 +160,10 @@
       ctx.fillStyle = '#ffeb3b';
       ctx.fillRect(bx + 30, 290, 30, 30);
     } else if (stageIndex === 3) {
-      // The woods: tall pines, the freedom line.
+      // The woods: tall pines, darker now, and the freedom line.
       for (var i = 0; i < 9; i++) {
         var px = ((i * 137 - scroll * 0.6) % 1100 + 1100) % 1100 - 70;
-        ctx.fillStyle = '#2e7d32';
+        ctx.fillStyle = '#1b3a24';
         ctx.beginPath();
         ctx.moveTo(px, 180);
         ctx.lineTo(px - 34, 330);
@@ -147,7 +176,7 @@
         ctx.lineTo(px + 42, 400);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#5d4037';
+        ctx.fillStyle = '#3e2723';
         ctx.fillRect(px - 7, 400, 14, 34);
       }
     }
@@ -163,12 +192,18 @@
       for (var x = 0; x < 960; x += 60) {
         ctx.fillRect(x, GROUND_Y + 34, 60, 4);
       }
+    } else if (stageIndex === 3) {
+      // Dusk forest floor.
+      ctx.fillStyle = '#4e342e';
+      ctx.fillRect(0, GROUND_Y, 960, 80);
+      ctx.fillStyle = '#6d4c41';
+      ctx.fillRect(0, GROUND_Y, 960, 8);
     } else {
       ctx.fillStyle = '#8d5a2b';
       ctx.fillRect(0, GROUND_Y, 960, 80);
       ctx.fillStyle = '#a9713a';
       ctx.fillRect(0, GROUND_Y, 960, 8);
-      // Grass tufts and scattered leaves on the ground.
+      // Grass tufts on the ground.
       ctx.fillStyle = '#7cb342';
       for (var i = 0; i < 24; i++) {
         var gx = (i * 97 + 31) % 960;

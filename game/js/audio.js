@@ -1,4 +1,4 @@
-/* Turkey Run — sound effects, all synthesized with WebAudio. No audio files. */
+/* Turkey Run v2 — sound effects, all synthesized with WebAudio. No audio files. */
 (function () {
   'use strict';
 
@@ -65,6 +65,43 @@
       blip(784, 784, 0.14, 'triangle', 0.12, 0.63);
       blip(1047, 1047, 0.30, 'triangle', 0.13, 0.77);
     },
-    click: function () { blip(600, 600, 0.05, 'square', 0.07); }
+    click: function () { blip(600, 600, 0.05, 'square', 0.07); },
+    // v2 sounds.
+    dash: function () {
+      // A quick whoosh: a fast rising sweep.
+      blip(180, 900, 0.16, 'sawtooth', 0.09);
+      blip(120, 500, 0.14, 'triangle', 0.07, 0.03);
+    },
+    bark: function () {
+      // Two sharp low barks.
+      blip(220, 140, 0.08, 'square', 0.14);
+      blip(200, 120, 0.10, 'square', 0.14, 0.12);
+    },
+    smash: function () {
+      // A bale bursting apart: a crunch that drops fast.
+      blip(320, 50, 0.22, 'sawtooth', 0.16);
+      blip(160, 40, 0.18, 'square', 0.10, 0.05);
+    },
+    rumble: function () {
+      // A rolling bale, low and grumbly.
+      blip(70, 55, 0.4, 'sawtooth', 0.08);
+    },
+    comboDing: function (multiplier) {
+      // Pitch climbs with the multiplier: x2, x3, x4 each ring higher.
+      var base = 660 + (multiplier - 1) * 180;
+      blip(base, base, 0.08, 'triangle', 0.12);
+      blip(base * 1.25, base * 1.25, 0.12, 'triangle', 0.12, 0.08);
+    },
+    potThud: function () {
+      blip(140, 50, 0.2, 'sine', 0.16);
+      blip(90, 40, 0.15, 'square', 0.08, 0.04);
+    },
+    medal: function () {
+      // A tiny fanfare for medals and skin unlocks.
+      blip(523, 523, 0.12, 'triangle', 0.12, 0);
+      blip(659, 659, 0.12, 'triangle', 0.12, 0.12);
+      blip(784, 784, 0.12, 'triangle', 0.12, 0.24);
+      blip(1047, 1047, 0.28, 'triangle', 0.13, 0.36);
+    }
   };
 })();

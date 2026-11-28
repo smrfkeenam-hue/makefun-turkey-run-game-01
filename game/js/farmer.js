@@ -1,4 +1,7 @@
-/* Turkey Run — the farmer. A small state machine: patrol, chase, search, corner. */
+/* Turkey Run v2 — Hank the farmer. A small state machine: patrol, chase,
+   search, corner, and flat (when a rolling hay bale bowls him over). His
+   search now checks the nearest haystack first and remembers the ones he
+   has already poked. */
 (function () {
   'use strict';
 
@@ -9,6 +12,7 @@
   var CHASE = 'chase';     // turkey spotted: run him down
   var SEARCH = 'search';   // turkey hidden: poke haystacks one by one
   var CORNER = 'corner';   // near the kitchen: sprint to cut the turkey off
+  var FLAT = 'flat';       // bowled over by a hay bale: out for a moment
 
   function Farmer() {
     this.x = -80;           // starts off-screen left, behind the turkey
@@ -22,6 +26,7 @@
     this.spotTimer = 0;     // how long the turkey has been in plain sight
     this.walkCycle = 0;
     this.grumble = 0;       // "!" bubble timer when the turkey is spotted
+    this.flatUntil = 0;     // when the flattening wears off
   }
 
   Farmer.prototype.reset = function () {
@@ -32,6 +37,7 @@
     this.searchTimer = 0;
     this.spotTimer = 0;
     this.grumble = 0;
+    this.flatUntil = 0;
   };
 
   Farmer.prototype.spotTurkey = function (now) {
@@ -51,11 +57,20 @@
     this.state = CORNER;
   };
 
+  // A rolling hay bale bowls him flat: two seconds on his back, stars
+  // circling, and the ALERT meter drops. Comedy is a game mechanic too.
+  Farmer.prototype.flatten = function (now) {
+    this.state = FLAT;
+    this.flatUntil = now + 2000;
+    this.searchTarget = null;
+    this.searchTimer = 0;
+  };
+
   // Called every frame while the turkey is out in the open. The farmer
   // needs a couple of seconds of plain sight before he gives chase, so a
   // quick dash past him is safe — but a stumble spots you at once.
   Farmer.prototype.noticeTurkey = function (dt, turkey, stageIndex, now) {
-    if (this.state === CHASE || this.state === CORNER) return;
+    if (this.state === CHASE || this.state === CORNER || this.state === FLAT) return;
     if (this.x < -70) { this.spotTimer = 0; return; }
     this.spotTimer += dt;
     if (this.spotTimer > 2.2) {
@@ -69,6 +84,15 @@
   // him off and dawdling lets him close in.
   Farmer.prototype.update = function (dt, runSpeed, baseSpeed, turkey, haystacks, now, stageIndex) {
     var vx = 0;
+    if (this.state === FLAT) {
+      // Flat on his back; the world scrolls on without him.
+      this.x += runSpeed * dt * 0.5;
+      if (now >= this.flatUntil) {
+        this.state = PATROL;
+        this.spotTimer = 0;
+      }
+      return;
+    }
     if (this.state === PATROL) {
       // Pace just off the left edge, half-visible and menacing.
       var target = -30;
@@ -83,13 +107,18 @@
     this.walkCycle += dt * (4 + Math.abs(vx) * 0.03);
 
     // SEARCH: track the scrolling world, then walk over to a haystack.
+    // v2: he checks the NEAREST unchecked haystack first, so hiding in the
+    // closest one is riskier than it used to be.
     if (this.state === SEARCH) {
       this.x += runSpeed * dt;
       if (!this.searchTarget || this.searchTarget.checked || this.searchTarget.x < -60) {
         var best = null;
+        var bestDist = Infinity;
         for (var i = 0; i < haystacks.length; i++) {
           var hs = haystacks[i];
-          if (!hs.checked && hs.x > -60 && hs.x < 1000) { best = hs; break; }
+          if (hs.checked || hs.x < -60 || hs.x > 1000) continue;
+          var d = Math.abs((hs.x + hs.w / 2) - (this.x + this.w / 2));
+          if (d < bestDist) { bestDist = d; best = hs; }
         }
         this.searchTarget = best;
       }
@@ -124,6 +153,7 @@
 
   Farmer.prototype.catches = function (turkey) {
     if (turkey.hidden) return false;
+    if (this.state === FLAT) return false;
     return this.x + this.w - 8 >= turkey.x + 4;
   };
 
@@ -134,6 +164,44 @@
     var bodyY = feetY - 44 + bob;
 
     ctx.save();
+
+    if (this.state === FLAT) {
+      // Flat on his back, boots up, stars circling his head.
+      ctx.strokeStyle = '#37474f';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, feetY - 8);
+      ctx.lineTo(cx - 22, feetY - 34);
+      ctx.moveTo(cx + 10, feetY - 8);
+      ctx.lineTo(cx + 18, feetY - 34);
+      ctx.stroke();
+      ctx.fillStyle = '#5d4037';
+      ctx.fillRect(cx - 20, feetY - 22, 40, 16);
+      ctx.fillStyle = '#b71c1c';
+      ctx.fillRect(cx - 20, feetY - 30, 40, 10);
+      ctx.fillStyle = '#ffcc9e';
+      ctx.beginPath();
+      ctx.arc(cx + 24, feetY - 18, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f9d976';
+      ctx.beginPath();
+      ctx.ellipse(cx + 24, feetY - 30, 20, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffd54f';
+      for (var s = 0; s < 3; s++) {
+        var ang = now / 300 + s * 2.1;
+        ctx.beginPath();
+        ctx.arc(cx + 24 + Math.cos(ang) * 24, feetY - 34 + Math.sin(ang) * 8, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('FLATTENED!', cx, feetY - 58);
+      ctx.restore();
+      return;
+    }
 
     // Pitchfork, carried over the shoulder.
     ctx.strokeStyle = '#8d6e63';
@@ -235,5 +303,5 @@
   };
 
   window.Farmer = Farmer;
-  window.FarmerStates = { PATROL: PATROL, CHASE: CHASE, SEARCH: SEARCH, CORNER: CORNER };
+  window.FarmerStates = { PATROL: PATROL, CHASE: CHASE, SEARCH: SEARCH, CORNER: CORNER, FLAT: FLAT };
 })();

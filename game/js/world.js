@@ -1,24 +1,26 @@
-/* Turkey Run — the world: stages, obstacles, corn, haystacks, spawning, collisions. */
+/* Turkey Run v2 — the world: stages, obstacles, corn, haystacks, spawning,
+   collisions, and near-miss detection for the combo chain. */
 (function () {
   'use strict';
 
   var GROUND_Y = 460;
 
-  // Stages: the run gets harder from farmyard to kitchen, then the woods.
+  // Stages: the run gets harder from farmyard to kitchen, then the woods
+  // at dusk. v2 tightens the gaps and quickens the pace a touch.
   var STAGES = [
-    { name: 'FARMYARD', from: 0,   to: 300, speed: 230, gap: 340,
+    { name: 'FARMYARD', from: 0,   to: 300, speed: 230, gap: 330,
       obstacles: ['fence', 'pumpkin'] },
-    { name: 'THE BARN', from: 300, to: 600, speed: 270, gap: 300,
+    { name: 'THE BARN', from: 300, to: 600, speed: 275, gap: 295,
       obstacles: ['crate', 'pitchfork', 'fence'] },
-    { name: 'THE KITCHEN', from: 600, to: 900, speed: 315, gap: 265,
+    { name: 'THE KITCHEN', from: 600, to: 900, speed: 320, gap: 260,
       obstacles: ['oven', 'knife', 'pot'] },
-    { name: 'THE WOODS', from: 900, to: 1000, speed: 340, gap: 320,
+    { name: 'THE WOODS', from: 900, to: 1000, speed: 345, gap: 310,
       obstacles: ['log', 'bush'] }
   ];
 
   function World() {
     this.distance = 0;      // metres run
-    this.obstacles = [];    // {x, w, h, type, passed}
+    this.obstacles = [];    // {x, w, h, type, passed, nearChecked}
     this.corns = [];        // {x, y, golden, taken}
     this.haystacks = [];    // {x, w, h, checked}
     this.spawnX = 1000;     // next spawn position ahead
@@ -27,6 +29,11 @@
       this.leaves.push({ x: Math.random() * 960, y: Math.random() * 540,
         s: 3 + Math.random() * 4, v: 12 + Math.random() * 20,
         drift: Math.random() * 20, ph: Math.random() * 6.28 });
+    }
+    this.fireflies = [];    // dusk woods fireflies
+    for (var j = 0; j < 18; j++) {
+      this.fireflies.push({ x: Math.random() * 960, y: 60 + Math.random() * 320,
+        ph: Math.random() * 6.28, s: 2 + Math.random() * 2 });
     }
   }
 
@@ -71,7 +78,8 @@
       var dims = { fence: [34, 62], pumpkin: [44, 34], crate: [46, 52],
         pitchfork: [30, 70], oven: [64, 78], knife: [26, 76],
         pot: [48, 40], log: [58, 30], bush: [52, 44] }[type];
-      this.obstacles.push({ x: x, w: dims[0], h: dims[1], type: type, passed: false });
+      this.obstacles.push({ x: x, w: dims[0], h: dims[1], type: type,
+        passed: false, nearChecked: false });
     }
     this.spawnX = x + st.gap + Math.random() * 160;
   };
@@ -100,6 +108,12 @@
       lf.x += Math.sin(lf.ph + lf.y / 40) * lf.drift * dt;
       if (lf.y > 545) { lf.y = -8; lf.x = Math.random() * 960; }
     }
+    for (i = 0; i < this.fireflies.length; i++) {
+      var ff = this.fireflies[i];
+      ff.ph += dt * 1.5;
+      ff.x += Math.sin(ff.ph) * 14 * dt;
+      ff.y += Math.cos(ff.ph * 0.7) * 10 * dt;
+    }
   };
 
   // Axis-aligned overlap between the turkey and an obstacle.
@@ -116,6 +130,25 @@
     return null;
   };
 
+  // v2: a near miss — the turkey sails over an obstacle with barely a
+  // feather to spare. Feeds the combo chain and a "CLOSE!" popup.
+  World.prototype.nearMisses = function (turkey) {
+    var count = 0;
+    for (var i = 0; i < this.obstacles.length; i++) {
+      var o = this.obstacles[i];
+      if (o.nearChecked) continue;
+      if (o.x + o.w < turkey.left()) {
+        o.nearChecked = true;
+        o.passed = true;
+        if (!turkey.onGround && turkey.bottom() > GROUND_Y - o.h - 6 &&
+            turkey.bottom() < GROUND_Y - o.h + 42) {
+          count++;
+        }
+      }
+    }
+    return count;
+  };
+
   World.prototype.nearHaystack = function (turkey) {
     for (var i = 0; i < this.haystacks.length; i++) {
       var hs = this.haystacks[i];
@@ -124,19 +157,21 @@
     return null;
   };
 
+  // Returns the pickups this frame: {n, golden} so the combo chain can
+  // score them with its multiplier.
   World.prototype.collectCorn = function (turkey) {
-    var gained = 0;
+    var found = { n: 0, golden: 0 };
     for (var i = 0; i < this.corns.length; i++) {
       var c = this.corns[i];
       if (c.taken) continue;
       if (turkey.right() > c.x - 14 && turkey.left() < c.x + 14 &&
           turkey.bottom() > c.y - 14 && turkey.top() < c.y + 14) {
         c.taken = true;
-        gained += c.golden ? 50 : 10;
-        if (c.golden) TurkeySound.golden(); else TurkeySound.pickup();
+        found.n++;
+        if (c.golden) found.golden++;
       }
     }
-    return gained;
+    return found;
   };
 
   // ---- drawing ----
@@ -320,6 +355,20 @@
       ctx.fillRect(-lf.s / 2, -lf.s / 2, lf.s, lf.s * 0.6);
       ctx.restore();
     }
+  };
+
+  // v2: fireflies drift over the woods at dusk.
+  World.prototype.drawFireflies = function (ctx, now) {
+    ctx.save();
+    for (var i = 0; i < this.fireflies.length; i++) {
+      var ff = this.fireflies[i];
+      var glow = 0.45 + 0.55 * Math.sin(now / 300 + ff.ph * 2);
+      ctx.fillStyle = 'rgba(255, 241, 118,' + glow.toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(ff.x, ff.y, ff.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   };
 
   window.World = World;
