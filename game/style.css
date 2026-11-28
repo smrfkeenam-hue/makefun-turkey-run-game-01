@@ -1,4 +1,4 @@
-/* Turkey Run — page chrome: warm Thanksgiving colours, big readable buttons. */
+/* Turkey Run v2 — page chrome: warm Thanksgiving colours, big readable buttons. */
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -44,4 +44,8 @@ canvas {
 #buttons button:active { transform: translateY(2px); }
 #btnStart { background: #2e7d32; border-color: #1b5e20; }
 #btnStart:hover { background: #388e3c; }
+#btnDash { background: #e65100; border-color: #bf360c; }
+#btnDash:hover { background: #f57c00; }
+#btnSkin { background: #6a1b9a; border-color: #4a148c; }
+#btnSkin:hover { background: #7b1fa2; }
 .help { font-size: 14px; line-height: 1.5; color: #e8c9a0; margin: 6px 0 0; }
